@@ -13,6 +13,8 @@ per-model write-audit-publish (ADR-0015).
                     with quarantine on failure (consumers keep the last good version)
     downstream      models that read a WAP model, after its publish
     grant           masking views + consumer grants, always (a rebuild drops them)
+    tell_readers_*  per port another domain reads: only when it did not publish, alert each
+                    reading domain on its own route (ADR-0029). Skipped on success
     save_state      the manifest to platform-state for Slim CI, only when everything published
 
 Backfill: trigger the same DAG with params ``event_time_start`` / ``event_time_end`` (microbatch
@@ -39,7 +41,7 @@ from cosmos.operators.local import (
 )
 from dgp_governance import products
 
-from . import dbt_results, dbt_state, runtime, wap
+from . import dbt_results, dbt_state, reader_alerts, runtime, wap
 from .assets import published_asset, raw_asset
 
 _START = pendulum.datetime(2026, 1, 1, tz="UTC")
@@ -212,6 +214,23 @@ def _after_parents(
             core.tasks_map[parent] >> target
 
 
+def _tell_readers(root: Path, domain: str, port: str, last: object | None) -> None:
+    """Runs only when ``port`` did not publish (its build, tests or audit failed, or something it
+    is built from did). Its readers keep its last good version, and each reading domain is told on
+    its own route (ADR-0029). Skipped when the port publishes. ``last`` is the port's last task:
+    its publish, or its model's task group."""
+    if last is None:
+        return
+
+    @task(task_id=f"tell_readers_{port}", trigger_rule="one_failed", retries=0)
+    def tell_readers(**context) -> list[str]:
+        return reader_alerts.tell(
+            root, domain, port, context["run_id"], "its build, tests or audit failed"
+        )
+
+    last >> tell_readers()
+
+
 def build_transform_dag(
     domain: str,
     *,
@@ -247,6 +266,7 @@ def build_transform_dag(
     wap_models = wap.wap_models(manifest, domain, names)
     downstream = wap.plain_descendants(manifest, domain, names, quarantined=[])
     by_name = {n["name"]: uid for uid, n in manifest["nodes"].items()}
+    read_ports = [p for p in reader_alerts.ports_with_readers(domain) if p in by_name]
 
     @dag(
         dag_id=f"{domain}_transform",
@@ -279,12 +299,17 @@ def build_transform_dag(
             # Per-model edges: start after this model's direct parents are published.
             _after_parents(manifest, by_name[m.name], group, publish_of, core)
 
+        last_of = dict(core.tasks_map)
         if downstream:
             after = dbt.task_group("downstream", select=downstream)
             published.append(after)
             for name in downstream:
                 node = by_name[name]
                 _after_parents(manifest, node, after.tasks_map[node], publish_of, core)
+                last_of[node] = after.tasks_map[node]
+
+        for port in read_ports:
+            _tell_readers(root, domain, port, publish_of.get(port) or last_of.get(by_name[port]))
 
         # Masking views and consumer grants are dropped by dbt's relation swaps (ADR-0013), so
         # they are re-applied whatever happened above.

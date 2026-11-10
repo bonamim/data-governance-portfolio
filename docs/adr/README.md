@@ -30,3 +30,4 @@
 | [0026](0026-sqlmesh-portability-check.md) | SQLMesh portability check: the contracts are the portable interface | Withdrawn |
 | [0027](0027-business-ontology.md) | Business ontology: define a column's meaning once, inherit it everywhere | Accepted |
 | [0028](0028-system-columns.md) | System columns: the platform's and the products', named apart and never blocked | Accepted |
+| [0029](0029-tell-readers-when-a-port-does-not-publish.md) | Tell the readers of a port when it does not publish | Accepted |

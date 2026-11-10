@@ -8,7 +8,8 @@ owner:
   contact: "#cx-data"
 
 # Where this domain's operational alerts go (ADR-0016): quarantined or missing deliveries, SLA
-# misses. The webhook URL is a secret, read from the named env var (secrets manager in production).
+# misses, and a port it reads that did not publish (ADR-0029). The webhook URL is a secret, read
+# from the named env var (secrets manager in production).
 alerts:
   channel: "#cx-data"
   webhook_env: ALERT_WEBHOOK_CUSTOMER_EXPERIENCE

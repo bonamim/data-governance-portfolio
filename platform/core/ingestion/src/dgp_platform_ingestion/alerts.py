@@ -1,4 +1,5 @@
 """Alerts to the owning domain (ADR-0016): quarantined deliveries, missing or incomplete ones.
+The same route also carries alerts to a domain about a port it reads (ADR-0029, reader_alerts).
 
 The route is part of the domain's registry entry (``governance/domains/<domain>.yaml``)::
 

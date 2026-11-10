@@ -7,7 +7,8 @@ Customer Experience is broken twice, temporarily, and the other domains keep wor
   1. code        its DAG files import a dependency that does not exist: only its DAG bundle
                  reports import errors, and Customer's and Sales' DAGs still parse, run and publish
   2. model       its output-port model gets invalid SQL: its transform fails and its port keeps
-                 the last good version. Sales, which consumes that port, still builds on it
+                 the last good version. Sales, which consumes that port, still builds on it,
+                 and is told on its own alert route that reviews did not publish (ADR-0029)
   3. recover     the files are restored, its DAGs parse and its transform succeeds again
 
 Needs the platform and Airflow up (``make airflow-up``). Run: ``make prove-p1``.
@@ -32,6 +33,17 @@ MODEL = REPO / "domains" / BROKEN / "dbt" / "models" / "silver" / "reviews.sql"
 PORT = "customer_experience_silver.reviews"
 
 check = Checks("P1")
+
+
+def alerts_for(reader: str, run_id: str) -> list[str]:
+    """Subjects of the alerts sent to ``reader`` because a port did not publish in ``run_id``."""
+    with warehouse("platform_loader", "PLATFORM_LOADER_PASSWORD") as c:
+        rows = c.execute(
+            "SELECT subject FROM platform_meta.alerts WHERE domain = %s "
+            "AND kind = 'port.not_published' AND detail->>'run_id' = %s",
+            (reader, run_id),
+        ).fetchall()
+    return [r[0] for r in rows]
 
 
 def port_rows() -> int:
@@ -98,6 +110,8 @@ def step_broken_model(original: str) -> None:
         "it emits no published asset (consumers are not triggered)",
     )
     check(port_rows() == before, "its port keeps the last good version", f"{before} rows")
+    told = alerts_for("sales", run)
+    check(len(told) == 1, "Sales, which reads reviews, is alerted on its route", "; ".join(told))
     run_ok("sales_transform")  # consumes customer_experience.reviews: builds on the last good one
     run_ok("customer_transform")
 
@@ -135,7 +149,7 @@ def main() -> int:
         MODEL.write_text(model, encoding="utf-8")
     return check.verdict(
         "a domain's broken code or model fails only that domain. The others parse, run "
-        "and publish, and its consumers keep reading its last good port."
+        "and publish, and its consumers keep reading its last good port and are told."
     )
 
 
