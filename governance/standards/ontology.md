@@ -174,9 +174,9 @@ viewer planned (no issue or roadmap item). This is a community tool: read it, do
 2. **It exists → link the data element.** Add `authoritativeDefinitions: [{type: businessDefinition,
    url: <relative path>}]`. Write nothing the data element already says (the check refuses copies).
    Override description, classification or privacy category only where your table changes them.
-3. **It does not exist → define it with its owner.** It belongs to the domain that owns the thing it
-   describes (the entity type), not to whoever needs it first:
-   - You own that entity → add the value type and its relationship to the ontology, and its data
+3. **It does not exist → define it with its owner.** It belongs to the domain whose process creates
+   the value, not to whoever needs it first. Ask: *whose system or process creates this value?*
+   - Your process creates it → add the value type and its relationship to the ontology, and its data
      element (with its `ontology` link) to your `dictionary/`, in one pull request (the guild
      reviews the ontology part).
    - If the business has a rule about it, give the value type a business `description`, and it becomes
@@ -184,6 +184,10 @@ viewer planned (no issue or roadmap item). This is a community tool: read it, do
    - Another domain owns it → open the pull request to *their* `dictionary/`. Being first does not
      make you the owner: `customer_id` reached the customer domain's contract first, but the key is
      issued per order, so sales defines it.
+   - The owning domain is not onboarded yet → define it in your own `dictionary/` as its steward,
+     with a comment naming the domain that will own it. Nobody waits. When that domain joins, the
+     file moves to its `dictionary/` and every link to it is updated in the same pull request. The
+     meaning does not change, only who approves the next change to it.
 4. **Same name, different meaning → a homonym.** Link each column to the data element it means
    (`total_revenue` → `PaymentAmount` in `sales_performance`, `ItemsValue` in
    `seller_performance`). The check reports homonyms and refuses a shared name left unlinked.

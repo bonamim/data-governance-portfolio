@@ -274,7 +274,9 @@ the semantic model. Three changes keep each fact in one place:
 - **First-arrival ownership** (the first product to need a term maintains it). Rejected: ownership
   follows the thing the term describes. `customer_id` reached the customer domain's contract first,
   but the key is issued per order, so sales defines it. Arrival order would put meanings in the
-  wrong hands and move them when products are retired.
+  wrong hands and move them when products are retired. The first product may still *hold* a
+  definition as steward while the owning domain is not onboarded, and hands it over when that domain
+  joins (governance/standards/ontology.md, section 8).
 - **Classification as glossary terms** (as first built). Rejected: classification is a policy
   label that becomes a warehouse tag, and mixing it into the glossary blurs meaning and policy.
 - **Descriptions in the Ossie document** (as Ossie's examples do). That writes each meaning twice,
