@@ -12,19 +12,20 @@ publishing guardrails.
 
 ```yaml
 name: sales_performance
-type: aggregate            # source-aligned | aggregate | consumer-aligned
-purpose: "Report order and revenue performance by customer location and seller."  # verb + object, one sentence
+type: consumer-aligned     # source-aligned | aggregate | consumer-aligned
+purpose: "Report order and revenue performance by customer location for campaign targeting."  # verb + object, one sentence
 owner:
   team: sales
   accountable: "<person or role>"
 consumers:                 # at least one real consumer with a use case
-  - team: marketing
-    use_case: "Target campaigns by region performance."
+  - team: marketplace
+    use_case: "Prioritise seller recruitment in high-performing states."
 output_ports:              # one authoritative definition per concept
   - kind: table            # table | view | semantic
     contract: domains/sales/contracts/sales_performance.odcs.yaml
 inputs:                    # the data products this one consumes (never raw/staging)
   - customer.customers
+  - customer_experience.reviews
   - sales.orders
 publish:                   # optional (ADR-0014). Default: publish in place.
   audit: required          # required = write-audit-publish (critical products only)
@@ -34,12 +35,12 @@ publish:                   # optional (ADR-0014). Default: publish in place.
 
 | Rule | Check |
 |---|---|
-| `purpose` present, one sentence, starts with a verb | `governance/policies/check_data_products.py` (M3) |
+| `purpose` present, one sentence, starts with a verb (one of `PURPOSE_VERBS` in the check) | `governance/policies/check_data_products.py` (M3) |
 | `type` is one of the three | same |
 | `owner.team` present and is a known domain | same |
 | at least one `consumer` with a `use_case` | same ("without a use case there is no data product") |
 | every `output_port` points at a valid ODCS contract | same + `datacontract lint` |
-| `inputs` reference data products (output ports), never raw/staging | same |
+| `inputs` name output ports that exist (`<domain>.<port>`), never raw or internal layers | same |
 | aggregate products declare **≥ 3** consuming teams | same |
 | **output-port completeness**: the output-port contract's table has a `description`, and every column has a `description` and a `classification` | `governance/policies/check_output_ports.py` (proof P12) |
 | every Ossie semantic dataset, field and metric has a `description` (it is what the AI agent reads) | `governance/policies/check_semantics.py` (proof P12) |
