@@ -2,7 +2,7 @@
 
 How a domain changes an output port in a way its consumers would notice, without breaking them.
 The policy and its reasons are in [ADR-0019](../../docs/adr/0019-breaking-change-management.md).
-This is the how-to. The gate it walks through is `make check-breaking` (CI runs it on every PR).
+This is the how-to. The gate it walks through is `make check-breaking` (part of `make check`, and CI runs it on every PR and every push to main).
 
 ## What counts as breaking
 

@@ -53,8 +53,24 @@ jobs:
           git diff --exit-code -- domains \
             || { echo "dbt model YAML drifted from the ODCS contracts. Run 'make dbt-ports' and commit."; exit 1; }
       - name: Breaking-change contract gate (proof P5)
-        if: github.event_name == 'pull_request'
-        run: BASE_REF=origin/${{ github.base_ref }} make check-breaking
+        # On a pull request, against its base branch. On a push to main, against the commit
+        # before the push, so a change pushed straight to main is checked too (on 15 Oct 2026 one
+        # went past the gate that way, commit 99d084a). When that commit is not in the history
+        # (the first push, or a force push), against the parent commit, never silently skipped.
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="origin/${{ github.base_ref }}"
+          elif git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          else
+            echo "The commit before the push ($BEFORE) is not in the history, comparing with HEAD^."
+            base="HEAD^"
+          fi
+          git rev-parse --verify "$base" >/dev/null \
+            || { echo "Breaking-change gate: base $base not found."; exit 1; }
+          BASE_REF="$base" make check-breaking
       - name: Slim CI plan, the models this change rebuilds (ADR-0015 §3)
         if: github.event_name == 'pull_request'
         # Parse only (dbt ls against the base branch's manifests): no warehouse is reached, the

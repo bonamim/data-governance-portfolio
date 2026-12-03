@@ -17,7 +17,8 @@ bump + consumer approval."*
 `governance/policies/check_breaking_changes.py` diffs every changed output-port contract against the
 base branch with `datacontract breaking`. An ERROR-severity change **fails the gate** and names the
 **affected consumers**: each port's declared consumers plus any domain that reads it as a
-cross-domain input. Runs as `make check-breaking`, and CI runs it on every PR. It has no GitHub
+cross-domain input. Runs as `make check-breaking` (part of `make check`), and CI runs it on every PR
+and on every push to main, against the commit before the push. It has no GitHub
 dependency, so it works locally and in any CI.
 
 ### 2. The escape hatch: major version bump **plus** consumer approval

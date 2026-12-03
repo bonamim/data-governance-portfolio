@@ -508,4 +508,4 @@ check-ai-agents: ## AI agents obey the agent standard: domain-scoped, isolated, 
 	@uv run python governance/policies/check_ai_agents.py
 
 .PHONY: check
-check: check-domains check-boundaries check-contracts check-landing-access check-data-products check-output-ports check-port-versions check-ontology check-semantics check-ai-agents check-pinned-images lint typecheck test ## Run all governance + quality checks
+check: check-domains check-boundaries check-contracts check-landing-access check-data-products check-output-ports check-port-versions check-breaking check-ontology check-semantics check-ai-agents check-pinned-images lint typecheck test ## Run all governance + quality checks
